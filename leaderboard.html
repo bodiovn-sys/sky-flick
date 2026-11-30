@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Flick — Booth Leaderboard</title>
+<meta name="description" content="Live local leaderboard for the Sky Flick booth game. Reads scores from this device only — no network needed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffb703'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: #0a1128; }
+  .lb-wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px; text-align: center; }
+  .lb-title { font-size: 44px; letter-spacing: 4px; color: #4cc2ff; margin: 8px 0; }
+  .lb-sub { color: #8b98c4; margin: 0 0 20px; }
+  .lb-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+  .lb-list li {
+    background: #16224d; border: 1px solid #2a3a75; border-radius: 14px;
+    padding: 16px 20px; margin: 10px 0; font-size: 24px;
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .lb-list li:first-child { border-color: #ffd166; background: #241f0a; }
+  .lb-list .rank { color: #ffd166; font-weight: 800; }
+  .lb-list .meta { color: #8b98c4; font-size: 18px; }
+  .lb-empty { color: #8b98c4; font-size: 20px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="lb-wrap">
+  <h1 class="lb-title">SKY FLICK</h1>
+  <p class="lb-sub">BOOTH LEADERBOARD · TOP 8 · UPDATED LIVE · STORED ON THIS DEVICE ONLY</p>
+  <ol id="lb" class="lb-list"></ol>
+  <p id="lb-empty" class="lb-empty hidden">No scores yet — be the first to play.</p>
+  <p class="fine">This page reads the same on-device scores as the game. Put it on a second monitor at the booth; it refreshes instantly when a round ends — open the game and this page from the same HTTP server (e.g. <code>npm run booth</code>, a local static server, no Wi-Fi needed). Opened via file://, instant sync via BroadcastChannel / storage events may not work (same-origin limit), but saved scores still show. <a href="index.html">← Back to the game</a></p>
+</div>
+<script>
+(function () {
+  var KEY = 'skyflick.scores.v1';
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function render() {
+    var list = [];
+    try { list = JSON.parse(window.localStorage.getItem(KEY) || '[]'); } catch (e) { list = []; }
+    var ol = document.getElementById('lb');
+    var empty = document.getElementById('lb-empty');
+    empty.classList.toggle('hidden', list.length !== 0);
+    ol.innerHTML = list.map(function (e, i) {
+      return '<li><span><span class="rank">#' + (i + 1) + '</span> <b>' + esc(e.name) + '</b></span>' +
+        '<span>' + e.score + ' pts</span>' +
+        '<span class="meta">' + e.avgReactionMs + ' ms avg · ' + esc(e.date) + '</span></li>';
+    }).join('');
+  }
+  if (typeof BroadcastChannel !== 'undefined') {
+    var bc = new BroadcastChannel('skyflick-board');
+    bc.onmessage = function (ev) {
+      if (ev && ev.data && ev.data.type === 'scores-updated') render();
+    };
+  }
+  window.addEventListener('storage', function (ev) { if (ev.key === KEY) render(); });
+  window.setInterval(render, 2000); // same-machine second window also picks up changes
+  render();
+})();
+</script>
+</body>
+</html>

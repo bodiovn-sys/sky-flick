@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Flick — a Cloud9 booth aim trainer</title>
+<meta name="description" content="Sky Flick: a 60-second aim trainer built for Cloud9 event booths. Tap targets, build combos, beat the daily challenge. No install, no account, works offline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffb703'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><button id="btn-mute" class="btn small">🔊 Sound on</button></div>
+<main class="wrap">
+
+  <!-- Attract / menu screen (booth idle screen) -->
+  <section id="screen-attract" class="screen">
+    <p id="booth-tag" class="booth-tag hidden">CLOUD9 BOOTH · TAP TO PLAY</p>
+    <h1>SKY FLICK</h1>
+    <p class="tagline">60 seconds. How fast are your flicks?</p>
+    <div id="attract-demo" class="attract-demo" aria-hidden="true">
+      <span class="demo-target"></span><span class="demo-target"></span><span class="demo-target"></span>
+    </div>
+    <p class="how">Targets pop up — tap them before they vanish.
+      Hits build your combo. Misses reset it.
+      Fast hits earn bonus points.</p>
+    <p class="how legend">Hit the bright centre for ×1.5 · grey decoys cost 50 pts ·
+      tap numbered chains 1-2-3 for a bonus.</p>
+    <div class="menu-buttons">
+      <button id="btn-daily" class="btn primary">▶ Daily challenge</button>
+      <button id="btn-practice" class="btn">Practice (random)</button>
+    </div>
+    <p class="fine">Same target sequence for everyone today · streaks &amp; scores stay on this device · no account, procedural sound (mutable), no install</p>
+    <h2>Booth leaderboard</h2>
+    <ol id="board-list" class="board"></ol>
+    <p class="fine"><a href="leaderboard.html">Open the big-screen leaderboard →</a> (for a second monitor at the booth)</p>
+  </section>
+
+  <!-- Game screen -->
+  <section id="screen-game" class="screen hidden">
+    <div id="phase-badge" class="phase-badge hidden">OVERDRIVE</div>
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">Time</span><span id="hud-time" class="hud-value">60s</span></div>
+      <div class="hud-item"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span></div>
+      <div class="hud-item"><span class="hud-label">Combo</span><span id="hud-combo" class="hud-value">x1</span></div>
+      <div class="hud-item"><span class="hud-label">Accuracy</span><span id="hud-acc" class="hud-value">100%</span></div>
+    </div>
+    <div id="field" class="field" role="application" aria-label="Target field"></div>
+    <p class="fine">Tap a target to hit it. Tapping empty space counts as a miss and resets your combo.</p>
+  </section>
+
+  <!-- End / score screen -->
+  <section id="screen-end" class="screen hidden">
+    <h2 id="end-title">Round complete!</h2>
+    <div id="end-stats" class="end-stats"></div>
+    <div id="save-row" class="save-row">
+      <label for="player-name">Your tag for the leaderboard:</label>
+      <input id="player-name" maxlength="10" value="YOU" autocomplete="off">
+    </div>
+    <p id="booth-reset-note" class="fine"></p>
+    <div class="menu-buttons">
+      <button id="btn-again" class="btn primary">↻ Play again</button>
+      <button id="btn-menu" class="btn">Menu</button>
+    </div>
+    <h2>Booth leaderboard</h2>
+    <ol class="board" id="board-list-end"></ol>
+  </section>
+
+</main>
+<script>
+  // The end screen shows the same leaderboard; mirror it after load.
+  window.addEventListener('load', function () {
+    var src = document.getElementById('board-list');
+    var dst = document.getElementById('board-list-end');
+    if (src && dst) {
+      var sync = function () { dst.innerHTML = src.innerHTML; };
+      new MutationObserver(sync).observe(src, { childList: true });
+      sync();
+    }
+  });
+</script>
+<script src="game.js"></script>
+</body>
+</html>

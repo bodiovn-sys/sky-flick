@@ -1,0 +1,145 @@
+/* Sky Flick — original art, CSS only. Deep-navy "sky at night" theme,
+ * electric blue + warm amber accents. Big tap targets, high contrast,
+ * readable on a bright booth screen. No external assets. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #0a1128;
+  color: #eef2ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+.wrap { max-width: 920px; margin: 0 auto; padding: 16px; }
+.hidden { display: none !important; }
+.screen { text-align: center; }
+h1 {
+  font-size: 56px; letter-spacing: 6px; margin: 12px 0 4px;
+  color: #4cc2ff;
+  text-shadow: 0 0 24px rgba(76, 194, 255, .55);
+}
+h2 { font-size: 20px; margin: 24px 0 8px; color: #ffd166; letter-spacing: 2px; text-transform: uppercase; }
+.tagline { font-size: 20px; margin: 4px 0 12px; color: #cdd7ff; }
+.how { max-width: 560px; margin: 0 auto 20px; line-height: 1.5; color: #b9c4ea; }
+.fine { font-size: 13px; color: #8b98c4; line-height: 1.5; }
+.fine a { color: #4cc2ff; }
+.booth-tag {
+  display: inline-block; background: #ffd166; color: #0a1128;
+  font-weight: 800; letter-spacing: 2px; padding: 6px 14px; border-radius: 999px;
+}
+.menu-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 16px 0; }
+.btn {
+  font-size: 18px; font-weight: 700; padding: 14px 26px; border-radius: 12px;
+  border: 2px solid #4cc2ff; background: transparent; color: #4cc2ff;
+  cursor: pointer; min-height: 56px;
+}
+.btn:hover { background: rgba(76, 194, 255, .12); }
+.btn.primary { background: #4cc2ff; color: #0a1128; }
+.btn.primary:hover { background: #7dd3ff; }
+
+/* HUD */
+.hud {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  margin-bottom: 12px;
+}
+.hud-item {
+  background: #16224d; border: 1px solid #2a3a75; border-radius: 12px;
+  padding: 8px 4px;
+}
+.hud-label { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8b98c4; }
+.hud-value { display: block; font-size: 26px; font-weight: 800; color: #fff; }
+
+/* Play field */
+.field {
+  position: relative; width: 100%; height: 62vh; min-height: 380px;
+  background: radial-gradient(ellipse at center, #14204d 0%, #0a1128 75%);
+  border: 2px solid #2a3a75; border-radius: 16px;
+  overflow: hidden; touch-action: manipulation; cursor: crosshair;
+}
+.target {
+  position: absolute; border-radius: 50%; border: 3px solid #fff;
+  background: radial-gradient(circle at 35% 35%, #ffe08a, #ffb703 55%, #fb8500);
+  box-shadow: 0 0 18px rgba(255, 183, 3, .8);
+  cursor: pointer; padding: 0;
+  animation: pop .12s ease-out;
+}
+/* Bullseye core (sized by JS): the bright centre pays x1.5. */
+.target .core {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: rgba(255, 255, 255, .92);
+  pointer-events: none;
+}
+/* Storm Decoy: grey-black fake target — tapping it costs 50 pts. */
+.target.decoy {
+  border-color: #6b7280;
+  background: radial-gradient(circle at 35% 35%, #6b7280, #374151 55%, #111827);
+  box-shadow: 0 0 10px rgba(107, 114, 128, .5);
+}
+/* Slipstream Chain: numbered targets, hit 1-2-3 in order for a bonus. */
+.target.chain {
+  border-color: #7dd3ff;
+  background: radial-gradient(circle at 35% 35%, #bae6fd, #38bdf8 55%, #0369a1);
+  box-shadow: 0 0 18px rgba(56, 189, 248, .8);
+}
+.target.chain .chain-num {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 900; color: #0a1128; pointer-events: none;
+}
+.target:active { transform: scale(.88); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Overdrive (last 15s): the field glows amber. */
+.phase-badge {
+  display: inline-block; background: #ffd166; color: #0a1128;
+  font-weight: 800; letter-spacing: 2px; padding: 4px 14px; border-radius: 999px;
+  margin-bottom: 8px; animation: odPulse .8s ease-in-out infinite;
+}
+.field.overdrive { border-color: #ffd166; animation: odPulse .8s ease-in-out infinite; }
+@keyframes odPulse { 50% { box-shadow: 0 0 26px rgba(255, 209, 102, .55); } }
+
+/* Top bar (mute) + attract demo (shows after 20s idle on the menu). */
+.topbar { max-width: 920px; margin: 0 auto; padding: 10px 16px 0; text-align: right; }
+.btn.small { font-size: 14px; padding: 8px 14px; min-height: 0; }
+.legend { color: #ffd166; }
+.attract-demo { display: none; justify-content: center; gap: 28px; margin: 10px 0 4px; }
+.demo-target {
+  width: 56px; height: 56px; border-radius: 50%; border: 3px solid #fff;
+  background: radial-gradient(circle at 35% 35%, #ffe08a, #ffb703 55%, #fb8500);
+  box-shadow: 0 0 18px rgba(255, 183, 3, .8);
+  animation: demoFloat 1.6s ease-in-out infinite;
+}
+.demo-target:nth-child(2) { animation-delay: .25s; }
+.demo-target:nth-child(3) { animation-delay: .5s; }
+@keyframes demoFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.08); } }
+body.attract-live .attract-demo { display: flex; }
+body.attract-live #btn-daily { animation: ctaPulse 1.2s ease-in-out infinite; }
+@keyframes ctaPulse { 50% { box-shadow: 0 0 28px rgba(76, 194, 255, .9); } }
+
+/* End screen */
+.end-stats { margin: 12px 0 4px; line-height: 1.7; font-size: 18px; }
+.big-score { font-size: 52px; font-weight: 900; color: #ffd166; line-height: 1.1; }
+.save-row { margin: 14px 0; font-size: 15px; }
+.save-row input {
+  font-size: 18px; font-weight: 700; text-transform: uppercase; text-align: center;
+  width: 120px; padding: 8px; margin-left: 8px; border-radius: 8px;
+  border: 2px solid #4cc2ff; background: #16224d; color: #fff;
+}
+
+/* Leaderboard */
+.board { list-style: none; padding: 0; margin: 8px auto; max-width: 560px; text-align: left; }
+.board li {
+  background: #16224d; border: 1px solid #2a3a75; border-radius: 10px;
+  padding: 10px 14px; margin: 6px 0; font-size: 16px;
+}
+.board .rank { color: #ffd166; font-weight: 800; margin-right: 6px; }
+
+/* Booth mode: bigger type for a screen across the room */
+body.booth h1 { font-size: 72px; }
+body.booth .tagline { font-size: 26px; }
+body.booth .btn { font-size: 22px; padding: 18px 34px; }
+body.booth .field { height: 68vh; }
+
+@media (max-width: 600px) {
+  h1 { font-size: 40px; letter-spacing: 3px; }
+  .hud-value { font-size: 20px; }
+  .field { height: 58vh; min-height: 320px; }
+}
