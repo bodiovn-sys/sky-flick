@@ -1,0 +1,240 @@
+--- /home/hatch/workspace/cloud9-backups/phase2-start-2026-11-30/tests/game.test.cjs	2026-11-30 13:51:16.373375755 +0000
++++ tests/game.test.cjs	2026-11-30 16:33:45.313029355 +0000
+@@ -1,9 +1,10 @@
+ 'use strict';
+ // Tests for the pure logic in game.js (no DOM needed).
+ // Run: npm test   (node --test tests/)
+-// Scoring (Phase 1): HitScore = 100 x ZoneMult (core 1.5 / outer 1.0)
+-//   x SpeedMult (1.3 if reaction < 350ms) x StreakMult
+-//   (1.0 / 1.5 at 5 / 2.0 at 10 / 3.0 at 20 / 4.0 at 30).
++// Scoring (Phase 2 adopted config, 30/11/2026 — D020/D022/D025):
++// HitScore = 100 x ZoneMult (core 1.5 / outer 1.0)
++//   x SpeedMult (1.15 if reaction < 450ms) x StreakMult
++//   (1.0 / 1.5 at 5 / 2.0 at 10 / 2.5 at 20 / 3.0 at 30).
+ const test = require('node:test');
+ const assert = require('node:assert/strict');
+ const g = require('../game.js');
+@@ -53,26 +54,26 @@
+   // Multipliers in isolation.
+   assert.equal(g.zoneMultiplier('core'), 1.5);
+   assert.equal(g.zoneMultiplier('outer'), 1.0);
+-  assert.equal(g.speedMultiplier(349), 1.3);
+-  assert.equal(g.speedMultiplier(350), 1.0);
++  assert.equal(g.speedMultiplier(449), 1.15);
++  assert.equal(g.speedMultiplier(450), 1.0);
+   assert.equal(g.streakMultiplier(0), 1.0);
+   assert.equal(g.streakMultiplier(4), 1.0);
+   assert.equal(g.streakMultiplier(5), 1.5);
+   assert.equal(g.streakMultiplier(9), 1.5);
+   assert.equal(g.streakMultiplier(10), 2.0);
+   assert.equal(g.streakMultiplier(19), 2.0);
+-  assert.equal(g.streakMultiplier(20), 3.0);
+-  assert.equal(g.streakMultiplier(29), 3.0);
+-  assert.equal(g.streakMultiplier(30), 4.0);
+-  assert.equal(g.streakMultiplier(100), 4.0);
++  assert.equal(g.streakMultiplier(20), 2.5);
++  assert.equal(g.streakMultiplier(29), 2.5);
++  assert.equal(g.streakMultiplier(30), 3.0);
++  assert.equal(g.streakMultiplier(100), 3.0);
+   // Combined points.
+   assert.equal(g.hitScore(1, 800, 'outer'), 100);   // 100 x 1.0 x 1.0 x 1.0
+-  assert.equal(g.hitScore(1, 200, 'outer'), 130);   // 100 x 1.0 x 1.3 x 1.0
+-  assert.equal(g.hitScore(1, 200, 'core'), 195);    // 100 x 1.5 x 1.3 x 1.0
+-  assert.equal(g.hitScore(5, 200, 'outer'), 195);   // 100 x 1.0 x 1.3 x 1.5
+-  assert.equal(g.hitScore(10, 400, 'outer'), 200);  // 100 x 1.0 x 1.0 x 2.0
+-  assert.equal(g.hitScore(30, 100, 'core'), 780);   // 100 x 1.5 x 1.3 x 4.0
+-  assert.equal(g.hitScore(5, 200, 'core'), 293);    // 292.5 rounds to 293
++  assert.equal(g.hitScore(1, 200, 'outer'), 115);   // 100 x 1.0 x 1.15 x 1.0
++  assert.equal(g.hitScore(1, 200, 'core'), 173);    // 100 x 1.5 x 1.15 x 1.0
++  assert.equal(g.hitScore(5, 200, 'outer'), 173);   // 100 x 1.0 x 1.15 x 1.5
++  assert.equal(g.hitScore(10, 400, 'outer'), 230);  // 100 x 1.0 x 1.15 x 2.0
++  assert.equal(g.hitScore(30, 100, 'core'), 518);   // 100 x 1.5 x 1.15 x 3.0
++  assert.equal(g.hitScore(5, 200, 'core'), 259);    // 258.75 rounds to 259
+ });
+ 
+ /* ---- Group 2: Precision Core (shrinking bullseye) ---- */
+@@ -121,21 +122,21 @@
+       nextNum: 1, points: 0,
+     };
+   };
+-  // In-order completion: 3 hits at 200ms outer = 130 each, bonus 195.
++  // In-order completion: 3 hits at 200ms outer = 115 each, bonus 173.
+   const r = g.createRound(99);
+   arm(r, chain);
+   let res = g.recordChainHit(r, 1, 200, 150, 150, 'outer', 500);
+   assert.equal(res.ok, true);
+   assert.equal(res.completed, false);
+-  assert.equal(res.points, 130);
++  assert.equal(res.points, 115);
+   res = g.recordChainHit(r, 2, 200, 160, 160, 'outer', 900);
+   assert.equal(res.ok, true);
+   res = g.recordChainHit(r, 3, 200, 170, 170, 'outer', 1300);
+   assert.equal(res.ok, true);
+   assert.equal(res.completed, true);
+-  assert.equal(res.bonus, 195); // 50% of 390
+-  assert.equal(r.chainBonus, 195);
+-  assert.equal(r.score, 585); // 390 hits + 195 bonus
++  assert.equal(res.bonus, 173); // 50% of 345
++  assert.equal(r.chainBonus, 173);
++  assert.equal(r.score, 518); // 345 hits + 173 bonus
+   assert.equal(r.chain, null);
+ 
+   // Out of order breaks the chain (no bonus, chain gone).
+@@ -172,11 +173,11 @@
+   const r = g.createRound(5);
+   g.recordHit(r, 200, 100, 100, 'outer');
+   g.recordHit(r, 200, 150, 100, 'outer');
+-  assert.equal(r.score, 260);
++  assert.equal(r.score, 230);
+   assert.equal(r.combo, 2);
+   const lost = g.recordDecoyHit(r);
+   assert.equal(lost, 50);
+-  assert.equal(r.score, 210);
++  assert.equal(r.score, 180);
+   assert.equal(r.combo, 0);
+   assert.equal(r.decoyHits, 1);
+   assert.equal(r.misses, 1);
+@@ -258,10 +259,10 @@
+ 
+ test('round state: hits build streak, a miss resets it, summary is consistent', () => {
+   const r = g.createRound(123);
+-  assert.equal(g.recordHit(r, 250, 100, 100, 'outer'), 130); // 100 x 1.0 x 1.3 x 1.0
+-  assert.equal(g.recordHit(r, 400, 200, 100, 'core'), 150);  // 100 x 1.5 x 1.0 x 1.0
++  assert.equal(g.recordHit(r, 250, 100, 100, 'outer'), 115); // 100 x 1.0 x 1.15 x 1.0
++  assert.equal(g.recordHit(r, 400, 200, 100, 'core'), 173);  // 100 x 1.5 x 1.15 x 1.0
+   assert.equal(r.combo, 2);
+-  assert.equal(r.score, 280);
++  assert.equal(r.score, 288);
+   assert.equal(r.coreHits, 1);
+   g.recordMiss(r);
+   assert.equal(r.combo, 0);
+@@ -284,6 +285,129 @@
+   assert.equal(g.flickDistance(10, 10, 10, 10), 0);
+ });
+ 
++/* ---- Group 7: runtime config override (Phase 2 A/B hooks) ---- */
++// NOTE: applyConfig mutates module state shared by all tests in this
++// file, so every test below restores the Phase 2 adopted defaults in
++// `finally` (D020/D022/D025, 30/11/2026). The exported constants
++// (g.SPEED_FAST_MS etc.) are load-time snapshots and do NOT change —
++// verify overrides through behaviour, not exports.
++const DEFAULTS = {
++  zoneCore: 1.5, speedFastMs: 450, speedMult: 1.15,
++  streakTiers: [[30, 3.0], [20, 2.5], [10, 2.0], [5, 1.5], [0, 1.0]],
++  totalCapMult: 0, coreStart: 0.5, chainDeadlineMs: 3200, chainRadiusPx: 34,
++  chainBonusMult: 1.5, chainEveryMin: 3, chainEveryMax: 4,
++  chainGateHits: 0, chainCutoffMs: 0, decoyPenalty: 50,
++  decoyBreaksStreak: true, decoyMaxAlive: 2,
++};
++
++test('G7 applyConfig: overrides scoring, currentConfig reflects it, restore works', () => {
++  try {
++    // Old Phase 1 tiers as the override (proves applyConfig still works
++    // now that the defaults ARE the Gemini-flatten tiers).
++    g.applyConfig({ streakTiers: [[30, 4.0], [20, 3.0], [10, 2.0], [5, 1.5], [0, 1.0]] });
++    assert.equal(g.streakMultiplier(20), 3.0);
++    assert.equal(g.streakMultiplier(30), 4.0);
++    assert.equal(g.hitScore(30, 100, 'core'), 690); // 100 x 1.5 x 1.15 x 4.0
++    assert.deepEqual(g.currentConfig().streakTiers, [[30, 4.0], [20, 3.0], [10, 2.0], [5, 1.5], [0, 1.0]]);
++    // GPT-cap (config B): total cap 2.0x flattens everything above it.
++    g.applyConfig({ totalCapMult: 2.0 });
++    assert.equal(g.hitScore(30, 100, 'core'), 200); // 6.9x capped to 2.0x
++    assert.equal(g.hitScore(1, 800, 'outer'), 100); // below the cap: unchanged
++    // Bad input never throws and changes nothing.
++    g.applyConfig(null);
++    g.applyConfig({ zoneCore: 'fast' });
++    g.applyConfig({ streakTiers: 'nope' });
++    assert.equal(g.hitScore(30, 100, 'core'), 200);
++  } finally {
++    g.applyConfig(DEFAULTS);
++  }
++  assert.equal(g.streakMultiplier(30), 3.0);
++  assert.equal(g.hitScore(30, 100, 'core'), 518);
++});
++
++test('G8 nextChainEvery: 3-4 by default, fixed when min == max', () => {
++  const rng = g.mulberry32(11);
++  for (let i = 0; i < 50; i++) {
++    const n = g.nextChainEvery(rng);
++    assert.ok(n === 3 || n === 4);
++  }
++  try {
++    g.applyConfig({ chainEveryMin: 8, chainEveryMax: 8 });
++    const rng2 = g.mulberry32(11);
++    for (let i = 0; i < 10; i++) assert.equal(g.nextChainEvery(rng2), 8);
++  } finally {
++    g.applyConfig(DEFAULTS);
++  }
++});
++
++test('G9 chain stats: attempts/completed counted, hitLog records every hit', () => {
++  const chain = g.createChain(g.mulberry32(7), 800, 500, 0);
++  const r = g.createRound(99);
++  r.chain = {
++    targets: chain.targets, deadlineMs: chain.deadlineMs, startedAt: chain.startedAt,
++    nextNum: 1, points: 0,
++  };
++  assert.equal(r.chainAttempts, 0);
++  assert.equal(r.chainCompleted, 0);
++  g.recordChainHit(r, 1, 200, 150, 150, 'outer', 500);
++  assert.equal(r.chainAttempts, 1);
++  assert.equal(r.chainCompleted, 0);
++  assert.equal(r.hitLog.length, 1);
++  assert.deepEqual(r.hitLog[0], { reaction: 200, zone: 'outer', combo: 1, points: 115 });
++  g.recordChainHit(r, 2, 200, 160, 160, 'outer', 900);
++  g.recordChainHit(r, 3, 200, 170, 170, 'outer', 1300);
++  assert.equal(r.chainAttempts, 1);
++  assert.equal(r.chainCompleted, 1);
++  assert.equal(r.hitLog.length, 3);
++});
++
++test('G10 decoy variants: penalty-only-break vs -200-no-break', () => {
++  // GPT: only break the streak, no points lost.
++  try {
++    g.applyConfig({ decoyPenalty: 0, decoyBreaksStreak: true });
++    const r = g.createRound(5);
++    g.recordHit(r, 200, 100, 100, 'outer');
++    g.recordHit(r, 200, 150, 100, 'outer');
++    assert.equal(g.recordDecoyHit(r), 0);
++    assert.equal(r.score, 230);
++    assert.equal(r.combo, 0);
++  } finally {
++    g.applyConfig(DEFAULTS);
++  }
++  // Gemini: -200 flat, streak survives.
++  try {
++    g.applyConfig({ decoyPenalty: 200, decoyBreaksStreak: false });
++    const r = g.createRound(5);
++    g.recordHit(r, 200, 100, 100, 'outer');
++    g.recordHit(r, 200, 150, 100, 'outer');
++    assert.equal(g.recordDecoyHit(r), 200);
++    assert.equal(r.score, 30);
++    assert.equal(r.combo, 2);
++  } finally {
++    g.applyConfig(DEFAULTS);
++  }
++});
++
++test('G11 planSpawn opts: chain gate by hits, decoyAllowed suppresses decoys', () => {
++  // Gate: no chain before 5 hits, even when sinceChain is due.
++  try {
++    g.applyConfig({ chainGateHits: 5 });
++    const rng = g.mulberry32(77);
++    const st = { sinceChain: 99, chainEvery: 3 };
++    assert.notEqual(g.planSpawn(rng, 800, 500, 20000, st, { hits: 4 }).kind, 'chain');
++    const st2 = { sinceChain: 99, chainEvery: 3 };
++    assert.equal(g.planSpawn(rng, 800, 500, 20000, st2, { hits: 5 }).kind, 'chain');
++  } finally {
++    g.applyConfig(DEFAULTS);
++  }
++  // decoyAllowed false: 500 draws at 30s, zero decoys.
++  const rng = g.mulberry32(12345);
++  const st = { sinceChain: 0, chainEvery: 3 };
++  for (let i = 0; i < 500; i++) {
++    assert.notEqual(g.planSpawn(rng, 800, 500, 30000, st, { decoyAllowed: false }).kind, 'decoy');
++  }
++});
++
+ test('leaderboard: sorted by score desc, ties by faster avg reaction, capped at 8', () => {
+   const mk = (name, score, avg) => ({ name, score, avgReactionMs: avg });
+   let list = [];

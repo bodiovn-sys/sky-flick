@@ -1,0 +1,304 @@
+--- /home/hatch/workspace/cloud9-backups/phase2-start-2026-11-30/game.js	2026-11-30 13:51:16.373101023 +0000
++++ game.js	2026-11-30 16:33:20.008028373 +0000
+@@ -32,26 +32,40 @@
+ // Scoring (HitScore): 100 x ZoneMult x SpeedMult x StreakMult.
+ // Zone: bullseye core 1.5, outer ring 1.0. Speed: reaction < 350ms 1.3.
+ // Streak: 1.0 base, 1.5 at 5, 2.0 at 10, 3.0 at 20, 4.0 at 30.
+-const ZONE_MULT_CORE = 1.5;
++// The tunables below are `let` (not `const`) so A/B configs can override
++// them at runtime via applyConfig() — the defaults are the Phase 2
++// ADOPTED config (30/11/2026, measured by bot sweeps, see DECISION_LOG):
++// streak tiers 20/2.5 + 30/3.0 (D020, config A), speed 1.15x < 450ms
++// (D022), decoy cap 2 alive (D025). applyConfig() is only called from
++// the ?cfg= URL hook (test/AB runs) or from Node tests; normal play
++// never touches it.
++let ZONE_MULT_CORE = 1.5;
+ const ZONE_MULT_OUTER = 1.0;
+-const SPEED_FAST_MS = 350;    // reaction < 350ms -> speed multiplier
+-const SPEED_MULT_FAST = 1.3;
+-const STREAK_TIERS = [        // [min streak, multiplier]
+-  [30, 4.0], [20, 3.0], [10, 2.0], [5, 1.5], [0, 1.0],
++let SPEED_FAST_MS = 450;    // reaction < 450ms -> speed multiplier (D022)
++let SPEED_MULT_FAST = 1.15;
++let STREAK_TIERS = [        // [min streak, multiplier] (D020)
++  [30, 3.0], [20, 2.5], [10, 2.0], [5, 1.5], [0, 1.0],
+ ];
++let TOTAL_CAP_MULT = 0;     // 0 = no cap; 2.0 caps the total multiplier at 2.0x (D026 Plan B)
+ // Precision Core: the bullseye is this fraction of the target radius.
+-const CORE_RATIO_START = 0.5; // round start: generous core
++let CORE_RATIO_START = 0.5; // round start: generous core
+ const CORE_RATIO_END = 0.30;  // round end: tight core
+ // Round phases (ms into the round).
+ const ESCALATION_START_MS = 15000; // decoys start appearing here
+ const OVERDRIVE_START_MS = 45000;  // last 15 seconds
+ // Slipstream Chain: every 3-4 spawns a numbered 1-2-3 chain appears.
+ const CHAIN_LENGTH = 3;
+-const CHAIN_DEADLINE_MS = 3200;   // whole chain must finish inside this
+-const CHAIN_RADIUS_PX = 34;       // chain targets cluster in this radius
+-const CHAIN_BONUS_MULT = 1.5;     // completing a chain pays 1.5x its points
++let CHAIN_DEADLINE_MS = 3200;   // whole chain must finish inside this
++let CHAIN_RADIUS_PX = 34;       // chain targets cluster in this radius
++let CHAIN_BONUS_MULT = 1.5;     // completing a chain pays 1.5x its points
++let CHAIN_EVERY_MIN = 3;        // chain every N spawns: min (3-4 default)
++let CHAIN_EVERY_MAX = 4;        // chain every N spawns: max
++let CHAIN_GATE_HITS = 0;        // 0 = chains from the start; N = chains only after N hits
++let CHAIN_CUTOFF_MS = 0;        // 0 = chains all round; N = no new chain after N ms
+ // Storm Decoy: grey-black fake target, live from 15s on.
+-const DECOY_PENALTY_POINTS = 50;  // hitting a decoy costs this (floor 0)
++let DECOY_PENALTY_POINTS = 50;  // hitting a decoy costs this (floor 0)
++let DECOY_BREAKS_STREAK = true; // hitting a decoy breaks the streak
++let DECOY_MAX_ALIVE = 2;        // at most 2 decoys alive at once (D025)
+ const DECOY_CHANCE_MID = 0.15;    // escalation phase
+ const DECOY_CHANCE_OVERDRIVE = 0.25;
+ // Attract mode: the menu shows an animated demo after this long idle.
+@@ -61,6 +75,48 @@
+ const DAILY_KEY = 'skyflick.daily.v1';
+ const BOARD_CHANNEL = 'skyflick-board';
+ 
++/* ---------------- runtime config override (A/B + bot measurement) ---------------- */
++// applyConfig() overrides the tuning `let`s above. Used ONLY by:
++//  - the ?cfg=<url-encoded JSON> hook in the DOM wiring (bot sweeps),
++//  - Node tests that verify a config behaves as specified.
++// Normal play never calls it, so the shipped defaults are untouched.
++// Unknown keys are ignored; bad values are ignored (never throws).
++function applyConfig(o) {
++  if (!o || typeof o !== 'object') return;
++  if (typeof o.zoneCore === 'number') ZONE_MULT_CORE = o.zoneCore;
++  if (typeof o.speedFastMs === 'number') SPEED_FAST_MS = o.speedFastMs;
++  if (typeof o.speedMult === 'number') SPEED_MULT_FAST = o.speedMult;
++  if (Array.isArray(o.streakTiers)) {
++    STREAK_TIERS = o.streakTiers.map(function (t) { return [t[0], t[1]]; });
++  }
++  if (typeof o.totalCapMult === 'number') TOTAL_CAP_MULT = o.totalCapMult;
++  if (typeof o.coreStart === 'number') CORE_RATIO_START = o.coreStart;
++  if (typeof o.chainDeadlineMs === 'number') CHAIN_DEADLINE_MS = o.chainDeadlineMs;
++  if (typeof o.chainRadiusPx === 'number') CHAIN_RADIUS_PX = o.chainRadiusPx;
++  if (typeof o.chainBonusMult === 'number') CHAIN_BONUS_MULT = o.chainBonusMult;
++  if (typeof o.chainEveryMin === 'number') CHAIN_EVERY_MIN = o.chainEveryMin;
++  if (typeof o.chainEveryMax === 'number') CHAIN_EVERY_MAX = o.chainEveryMax;
++  if (typeof o.chainGateHits === 'number') CHAIN_GATE_HITS = o.chainGateHits;
++  if (typeof o.chainCutoffMs === 'number') CHAIN_CUTOFF_MS = o.chainCutoffMs;
++  if (typeof o.decoyPenalty === 'number') DECOY_PENALTY_POINTS = o.decoyPenalty;
++  if (typeof o.decoyBreaksStreak === 'boolean') DECOY_BREAKS_STREAK = o.decoyBreaksStreak;
++  if (typeof o.decoyMaxAlive === 'number') DECOY_MAX_ALIVE = o.decoyMaxAlive;
++}
++// Snapshot of the live tuning values (lets the bot verify which config
++// actually ran — guards against a silently ignored ?cfg= param).
++function currentConfig() {
++  return {
++    zoneCore: ZONE_MULT_CORE, speedFastMs: SPEED_FAST_MS,
++    speedMult: SPEED_MULT_FAST, streakTiers: STREAK_TIERS,
++    totalCapMult: TOTAL_CAP_MULT, coreStart: CORE_RATIO_START,
++    chainDeadlineMs: CHAIN_DEADLINE_MS, chainRadiusPx: CHAIN_RADIUS_PX,
++    chainBonusMult: CHAIN_BONUS_MULT, chainEveryMin: CHAIN_EVERY_MIN,
++    chainEveryMax: CHAIN_EVERY_MAX, chainGateHits: CHAIN_GATE_HITS,
++    chainCutoffMs: CHAIN_CUTOFF_MS, decoyPenalty: DECOY_PENALTY_POINTS,
++    decoyBreaksStreak: DECOY_BREAKS_STREAK, decoyMaxAlive: DECOY_MAX_ALIVE,
++  };
++}
++
+ /* ---------------- seeded RNG (adapted from the author's Knot of the Day) ---------------- */
+ function mulberry32(seed) {
+   let a = seed >>> 0;
+@@ -142,13 +198,13 @@
+   return 1.0;
+ }
+ // HitScore = 100 x ZoneMult x SpeedMult x StreakMult (rounded).
++// TOTAL_CAP_MULT > 0 caps the COMBINED multiplier (D026 Plan B).
+ function hitScore(comboAfterHit, reactionMs, zone) {
+-  return Math.round(
+-    BASE_POINTS *
+-    zoneMultiplier(zone) *
++  const mult = zoneMultiplier(zone) *
+     speedMultiplier(reactionMs) *
+-    streakMultiplier(comboAfterHit)
+-  );
++    streakMultiplier(comboAfterHit);
++  const capped = TOTAL_CAP_MULT > 0 ? Math.min(mult, TOTAL_CAP_MULT) : mult;
++  return Math.round(BASE_POINTS * capped);
+ }
+ function flickDistance(x1, y1, x2, y2) {
+   return Math.round(Math.hypot(x2 - x1, y2 - y1));
+@@ -197,17 +253,30 @@
+   return { targets: targets, deadlineMs: CHAIN_DEADLINE_MS, startedAt: elapsedMs };
+ }
+ 
++// Next chain in CHAIN_EVERY_MIN..CHAIN_EVERY_MAX spawns (one rng draw;
++// 3-4 by default, exactly the old 3 + (rng() < 0.5 ? 0 : 1) distribution).
++function nextChainEvery(rng) {
++  return CHAIN_EVERY_MIN + Math.floor(rng() * (CHAIN_EVERY_MAX - CHAIN_EVERY_MIN + 1));
++}
++
+ // Spawn planner: one rng stream, fixed draw order, so a daily seed
+ // reproduces the exact same spawn sequence (targets, decoys, chains).
+ // spawnState = { sinceChain, chainEvery } — mutated in place.
+-function planSpawn(rng, fieldW, fieldH, elapsedMs, spawnState) {
+-  if (spawnState.sinceChain >= spawnState.chainEvery) {
++// opts (optional, test/AB only): { hits, decoyAllowed } — the chain gate
++// (CHAIN_GATE_HITS / CHAIN_CUTOFF_MS) and the decoy alive-cap are applied
++// here so the same seed + same config always yields the same sequence.
++function planSpawn(rng, fieldW, fieldH, elapsedMs, spawnState, opts) {
++  const chainAllowed =
++    (CHAIN_GATE_HITS === 0 || (opts && opts.hits >= CHAIN_GATE_HITS)) &&
++    (CHAIN_CUTOFF_MS === 0 || elapsedMs <= CHAIN_CUTOFF_MS);
++  if (chainAllowed && spawnState.sinceChain >= spawnState.chainEvery) {
+     spawnState.sinceChain = 0;
+-    spawnState.chainEvery = 3 + (rng() < 0.5 ? 0 : 1); // next chain in 3-4
++    spawnState.chainEvery = nextChainEvery(rng);
+     return { kind: 'chain', chain: createChain(rng, fieldW, fieldH, elapsedMs) };
+   }
+   spawnState.sinceChain += 1;
+-  if (rng() < decoyChance(elapsedMs)) {
++  const decoyAllowed = !opts || opts.decoyAllowed !== false;
++  if (decoyAllowed && rng() < decoyChance(elapsedMs)) {
+     const decoy = makeTarget(rng, fieldW, fieldH, elapsedMs);
+     decoy.decoy = true;
+     return { kind: 'decoy', target: decoy };
+@@ -233,6 +302,9 @@
+     coreHits: 0,     // bullseye hits
+     decoyHits: 0,    // decoys tapped (bad)
+     chainBonus: 0,   // total bonus points from completed chains
++    chainAttempts: 0, // chains where the first target was hit
++    chainCompleted: 0, // chains fully completed (1-2-3 in order, in time)
++    hitLog: [],      // per hit: {reaction, zone, combo, points} — for C3 + bot analysis
+     chain: null,     // active chain: {targets, deadlineMs, startedAt, nextNum, points}
+     startedAt: null,
+     endedAt: null,
+@@ -254,15 +326,17 @@
+   state.flicks.push(flick);
+   state.lastHitX = hitX;
+   state.lastHitY = hitY;
++  state.hitLog.push({ reaction: reactionMs, zone: zone || 'outer', combo: state.combo, points: pts });
+   return pts;
+ }
+ 
+-// Hitting a Storm Decoy: -50 points (never below 0), streak broken,
+-// counts as a miss for accuracy.
++// Hitting a Storm Decoy: -DECOY_PENALTY_POINTS (never below 0) and,
++// unless DECOY_BREAKS_STREAK is false, the streak is broken.
++// Counts as a miss for accuracy.
+ function recordDecoyHit(state) {
+   const lost = Math.min(DECOY_PENALTY_POINTS, state.score);
+   state.score -= lost;
+-  state.combo = 0;
++  if (DECOY_BREAKS_STREAK) state.combo = 0;
+   state.misses += 1;
+   state.shots += 1;
+   state.decoyHits += 1;
+@@ -289,6 +363,7 @@
+     state.chain = null;
+     return { ok: false, points: 0, completed: false, bonus: 0, broken: true };
+   }
++  if (num === 1) state.chainAttempts += 1;
+   const pts = recordHit(state, reactionMs, hitX, hitY, zone);
+   chain.points += pts;
+   chain.nextNum += 1;
+@@ -296,6 +371,7 @@
+     const bonus = Math.round(chain.points * (CHAIN_BONUS_MULT - 1));
+     state.score += bonus;
+     state.chainBonus += bonus;
++    state.chainCompleted += 1;
+     state.chain = null;
+     return { ok: true, points: pts, completed: true, bonus: bonus };
+   }
+@@ -490,6 +566,15 @@
+     const params = new URLSearchParams(window.location.search);
+     const BOOTH = params.get('booth') === '1';
+ 
++    // Test / A-B hooks (no effect in normal play):
++    //   ?seed=YYYYMMDD  forces the daily seed (bot sweeps run 10 seeds)
++    //   ?cfg=<url-encoded JSON>  overrides tuning via applyConfig()
++    // Both are ignored when absent, so the shipped game is unchanged.
++    try {
++      const cfgParam = params.get('cfg');
++      if (cfgParam) applyConfig(JSON.parse(cfgParam));
++    } catch (e) { /* bad ?cfg= is ignored, defaults stand */ }
++
+     const $ = function (id) { return document.getElementById(id); };
+     const screens = { attract: $('screen-attract'), game: $('screen-game'), end: $('screen-end') };
+     const field = $('field');
+@@ -535,7 +620,7 @@
+     let nextSpawnAt = 0;
+     let lastHudAt = 0;
+     let spawnState = { sinceChain: 0, chainEvery: 3 };
+-    let liveTargets = []; // {el, bornAt, timeoutId}
++    let liveTargets = []; // {el, bornAt, timeoutId, kind}
+     let roundStartPerf = 0;
+     let currentPhase = 'onboarding';
+     let attractTimer = null;
+@@ -662,7 +747,7 @@
+         if (el.parentNode) el.parentNode.removeChild(el);
+         liveTargets = liveTargets.filter(function (x) { return x.el !== el; });
+       }, t.ttl);
+-      liveTargets.push({ el: el, bornAt: bornAt, timeoutId: timeoutId });
++      liveTargets.push({ el: el, bornAt: bornAt, timeoutId: timeoutId, kind: kind });
+     }
+ 
+     function removeTargetEl(el) {
+@@ -675,7 +760,11 @@
+     function spawnOne() {
+       if (!round || liveTargets.length >= MAX_TARGETS) return;
+       const elapsed = window.performance.now() - roundStartPerf;
+-      const plan = planSpawn(round.rng, field.clientWidth, field.clientHeight, elapsed, spawnState);
++      const decoysAlive = liveTargets.filter(function (x) { return x.kind === 'decoy'; }).length;
++      const plan = planSpawn(round.rng, field.clientWidth, field.clientHeight, elapsed, spawnState, {
++        hits: round.hits,
++        decoyAllowed: DECOY_MAX_ALIVE === 0 || decoysAlive < DECOY_MAX_ALIVE,
++      });
+       if (plan.kind === 'chain') {
+         round.chain = {
+           targets: plan.chain.targets,
+@@ -768,11 +857,14 @@
+       window.clearTimeout(attractTimer);
+       document.body.classList.remove('attract-live');
+       mode = selectedMode;
+-      const seed = mode === 'daily' ? dateSeed(new Date()) : (Math.random() * 0x7fffffff) | 0;
++      const seedParam = params.get('seed');
++      const seed = seedParam
++        ? (parseInt(seedParam, 10) || 0)
++        : (mode === 'daily' ? dateSeed(new Date()) : (Math.random() * 0x7fffffff) | 0);
+       round = createRound(seed);
+       round.startedAt = Date.now();
+       roundStartPerf = window.performance.now();
+-      spawnState = { sinceChain: 0, chainEvery: 3 + (round.rng() < 0.5 ? 0 : 1) };
++      spawnState = { sinceChain: 0, chainEvery: nextChainEvery(round.rng) };
+       currentPhase = 'onboarding';
+       setPhaseBadge('onboarding');
+       field.innerHTML = '';
+@@ -791,6 +883,19 @@
+       clearTargets();
+       round.endedAt = Date.now();
+       const s = summarize(round);
++      // Debug/test handle for the bot sweep: full per-hit log + chain
++      // stats + the live config (lets the sweep verify which config ran).
++      try {
++        window.__skyflickLast = {
++          summary: s,
++          reactions: round.reactions.slice(),
++          hitLog: round.hitLog.slice(),
++          chainAttempts: round.chainAttempts,
++          chainCompleted: round.chainCompleted,
++          seed: round.seed,
++          config: currentConfig(),
++        };
++      } catch (e) {}
+       const today = utcDateStr(new Date());
+       let streakNote = '';
+       if (mode === 'daily') {
+@@ -863,10 +968,16 @@
+     SPEED_FAST_MS: SPEED_FAST_MS,
+     CHAIN_LENGTH: CHAIN_LENGTH, CHAIN_DEADLINE_MS: CHAIN_DEADLINE_MS,
+     CHAIN_RADIUS_PX: CHAIN_RADIUS_PX, CHAIN_BONUS_MULT: CHAIN_BONUS_MULT,
++    CHAIN_EVERY_MIN: CHAIN_EVERY_MIN, CHAIN_EVERY_MAX: CHAIN_EVERY_MAX,
++    CHAIN_GATE_HITS: CHAIN_GATE_HITS, CHAIN_CUTOFF_MS: CHAIN_CUTOFF_MS,
+     DECOY_PENALTY_POINTS: DECOY_PENALTY_POINTS,
++    DECOY_BREAKS_STREAK: DECOY_BREAKS_STREAK, DECOY_MAX_ALIVE: DECOY_MAX_ALIVE,
++    TOTAL_CAP_MULT: TOTAL_CAP_MULT,
+     ESCALATION_START_MS: ESCALATION_START_MS, OVERDRIVE_START_MS: OVERDRIVE_START_MS,
+     ATTRACT_IDLE_MS: ATTRACT_IDLE_MS,
+     SCORES_KEY: SCORES_KEY, DAILY_KEY: DAILY_KEY, BOARD_CHANNEL: BOARD_CHANNEL,
++    applyConfig: applyConfig, currentConfig: currentConfig,
++    nextChainEvery: nextChainEvery,
+     mulberry32: mulberry32, dateSeed: dateSeed,
+     utcDateStr: utcDateStr, addDaysStr: addDaysStr,
+     clamp: clamp, lerp: lerp,

@@ -324,8 +324,8 @@ _Nhịp: làm chậm, chắc, song song với Muse Office. Không dồn deadline
 |---|---|---|
 | **29–30/11** | **Phase 0 — Planning (task này).** Rules kiểm chứng, chọn tool, 3 concept + chấm, rủi ro + dự phòng, skeleton local + repo public. **Đăng ký Devpost ngay** (tài khoản bodiovn đã có) để nhận JetBrains codes (email trong 5 business days). | Repo public có skeleton, test xanh, plan này xong |
 | **1–6/12** | **Phase 1 — Core loop.** Spawn engine, scoring/combo, timer 60s, 3 màn hình (attract/play/score), HUD, hit/miss, end screen. Test suite mở rộng theo từng rule. | Chơi được full round từ attract → score, `npm test` xanh |
-| **7–13/12** | **Phase 2 — Tuning + đo + docs AI Workflow.** (Daily seed / streak / leaderboard / booth mode đã xong sớm trong Phase 1 — xem §7.) Áp tuning đã chốt (D001–D019: làm phẳng đỉnh streak 20/2,5 ; 30/3,0; giữ Zone 1,5, Speed 1,3/<350ms, chain bonus 1,5×, decoy từ 15s, phases 0–15/15–45/45–60, Attract 20s, claim reset "<1s"). Chạy giao thức bot hợp nhất 4 cấp (100/300/450/600ms) × 10 seed = 40 run/config trên các config O (baseline) / A (Gemini-flatten) / B (GPT-cap) / C (chain variants) / D (decoy variants); mở rộng bot-playtest thêm mode chain-tap-delay + careless-decoy (+ reaction-jitter tùy chọn); đo Reset P95; test 30 người không hướng dẫn; lập docs còn thiếu (TOOLCHAIN, FAILURE_LOG, EVIDENCE_INDEX, prompts/, diffs/). Chi tiết: `docs/AI-SYNTHESIS-ROUND1.md` §6 + `docs/DECISION_LOG.md` (D020–D029 chờ đo, ngưỡng C1–C4). | Mọi D020–D029 đã chốt bằng số đo (không bằng ý kiến); `npm test` xanh sau mỗi thay đổi tuning; không claim điểm số nào chưa đo trong repo/video |
-| **14–20/12** | **Phase 3 — Polish + playtest.** Design/animation, accessibility (tương phản, target lớn), test trên mobile + desktop, sửa bug, **quay rough-cut demo video**. | Rough cut < 3 phút, game chạy mượt, không bug blocker |
+| **7–13/12** | **Phase 2 — Tuning + đo + docs AI Workflow.** (Daily seed / streak / leaderboard / booth mode đã xong sớm trong Phase 1 — xem §7.) Áp tuning đã chốt (D001–D019 + D020–D027 đã đo xong 30/11: streak 20/2,5 ; 30/3,0; Zone 1,5; Speed 1,15/<450ms; chain bonus 1,5×; decoy −50+bẻ streak, cap 2, từ 15s; phases 0–15/15–45/45–60; Attract 20s; claim reset "<50ms (P95 đo được)"). Chạy giao thức bot hợp nhất 4 cấp (100/300/450/600ms) × 10 seed = 40 run/config trên các config O (baseline) / A (Gemini-flatten) / B (GPT-cap) / C (chain variants) / D (decoy variants); mở rộng bot-playtest thêm mode chain-tap-delay + careless-decoy (+ reaction-jitter tùy chọn); đo Reset P95; test 30 người không hướng dẫn; lập docs còn thiếu (TOOLCHAIN, FAILURE_LOG, EVIDENCE_INDEX, prompts/, diffs/). Chi tiết: `docs/AI-SYNTHESIS-ROUND1.md` §6 + `docs/DECISION_LOG.md` (D020–D029 chờ đo, ngưỡng C1–C4). | Mọi D020–D029 đã chốt bằng số đo (không bằng ý kiến); `npm test` xanh sau mỗi thay đổi tuning; không claim điểm số nào chưa đo trong repo/video |
+| **14–20/12** | **Phase 3 — Polish + playtest (thứ tự chốt 1/12, D034).** 1. Scouting report + personal progress (1,0d) → 2. Leaderboard screen (1,0d) → 3. Accessibility + core gameplay (1,0d) → 4. JUDGE-PATH-TEST.md + regression (0,75d) → 5. WebStorm inspection 0-error (0,5d) → 6. Gameplay GIF (0,5d) → 7. Attract polish (0,5d) → 8. Audio (0,25d) → 9. Mobile testing (0,5d) → **quay rough-cut video 110s (1,0d, storyboard GPT + 6 checkpoint Gemini; chỉ quay sau fix D030)**. Tổng 7,0d. Cắt khi thiếu giờ: audio extras → particles → attract elaborate → extra charts → mobile deep test → scoring experiments → Chain → Decoy. **Trước Phase 3: chạy lại protocol 40 run trên build hiện tại** (D035 — median config A cũ đo bằng speed 1,3, không phải số thật; C1 thật n=2 là 1,49, Fast/Medium 1,19) + áp fix D030 (sinh tuần tự, TTL node 1.800→1.400ms, deadline 2,6s, band 45–60%) + chạy C1-V2 (D031) + Wave 1 D028 (D032). | Rough cut < 3 phút (110s), game chạy mượt, không bug blocker; JUDGE-PATH-TEST pass gồm test offline reload (D036 — không claim offline cold-start khi chưa chứng minh) |
 | **21–31/12** | **Phase 4 — Nhẹ (chồng lịch Arbiter 21/12 + HackTheFashion 1/1 + Codegeist 23/12).** Methodology write-up, AI showcase draft, tooling explanation, script video final. Chỉ sửa bug nhỏ. | Docs EN xong, script video chốt |
 | **1–7/1** | **Phase 5 — Hoàn thiện.** Quay + edit video final, README/methodology/tooling polish, full test pass, deploy GitHub Pages + verify link từ trình duyệt sạch, kiểm tra license hiện ở About. | Video public YouTube < 3 phút, demo link sống, test xanh |
 | **8–10/1** | **Phase 6 — Nộp.** Draft trên Devpost, checklist cuối (license, `.idea`/`.junie` đã commit, video public, demo link, methodology, tooling explanation), **SUBMIT trước hết ngày 10/1/2027 giờ VN**. | Submission đã nộp, có link submission |
@@ -390,7 +390,49 @@ _Nhịp: làm chậm, chắc, song song với Muse Office. Không dồn deadline
   chạy bot A/B 4 cấp × 10 seed trên các config O/A/B/C/D; mở rộng bot
   thêm mode chain-tap-delay + careless-decoy; human decoy-hit rate vẫn chưa
   đo được (bot tránh decoy hoàn hảo); đo Reset P95.
-- **Repo GitHub: ĐÃ TẠO 30/11 08:49 (blocker R21 đã qua).** `create_repository` bị
+- **Phase 2 HOÀN THÀNH PHẦN ĐO + ÁP CONFIG 30/11/2026 (bắt đầu sớm tối
+  30/11 vì Slapjam bị bỏ), local only — KHÔNG push, KHÔNG deploy.**
+  Snapshot rollback: `~/workspace/cloud9-backups/phase2-start-2026-11-30/`.
+  Code: tuning `let` + `applyConfig()`/`currentConfig()`/`nextChainEvery()`,
+  hook `?seed=`/`?cfg=`, hitLog + chain stats, decoy cap/gate; tests
+  18 → **23/23 pass** (G7–G11 mới), `npm run check` sạch.
+  **Bot sweep (giao thức D015, headless Chrome, 1 Chrome/worker, window
+  visible):** O/A/B 40 run mỗi config + 20 sweep Casual × 10 run + đo
+  Reset P95 + kiểm chứng build đã áp — tổng ~350 run, 0 lỗi.
+  Median (100/300/450/600ms): O **111.616 / 105.290 / 84.882 / 66.769**
+  (C1 1,67 FAIL, C2 1,19 PASS, C3 2,91 PASS); A (Gemini-flatten)
+  **86.967 / 82.376 / 66.001 / 49.513** (C1 1,76 FAIL, C2 1,21 PASS,
+  C3 2,21 PASS); B (GPT-cap) **23.692 / 23.638 / 22.287 / 17.590**
+  (C1 1,35 FAIL, C2 1,06 PASS, **C3 1,25 FAIL**). Reset P95 **32,3ms**
+  (median 30,8ms, 20 lần) → claim "<50ms (P95 đo được)".
+  **Quyết định D020–D027 (xem `docs/DECISION_LOG.md`):** D020 CHỐT tiers
+  20/2,5 + 30/3,0; D021 GIỮ ZoneMult 1,5 (tỉ lệ core-hit 0,67–0,73 ở mọi
+  config — ngưỡng viết sai chỉ tiêu, ZoneMult không đổi vị trí bấm);
+  D022 CHỐT Speed 1,15/<450ms (chỉ 9,1% hit <350ms → chuyển 450ms, được
+  35,3%); D023 KHÔNG CHỐT biến thể nào — chainRate 0–0,091 (band 40–55%),
+  **TTL target (550–950ms) mới là ràng buộc, không phải deadline**;
+  D024 GIỮ Core 50%→30% (36% chỉ nhích core-hit 0,726→0,700); D025 CHỐT
+  giữ phạt −50 + bẻ streak, **cap 2 decoy** (c10: cap2 mất 5,7% trong
+  band; pen200 chỉ 0,5% — quá yếu, loại); D026 LOẠI VĨNH VIỄN trần tổng
+  2,0×; D027 claim reset "<50ms (P95 đo được)".
+  **Config đã áp vào `game.js` defaults:** streak 20/2,5 + 30/3,0;
+  speed 1,15/<450ms; decoy cap 2; còn lại giữ nguyên (Zone 1,5; chain
+  3,2s/34px/1,5×/mỗi 3–4; Core 50%→30%; decoy −50+bẻ streak từ 15s).
+  Kiểm chứng build đã áp (headless Chrome, 2 seed): plain 100/300/450/600
+  = **79.437 / 78.995 / 66.932 / 53.276** (C2 1,10 PASS, C3 2,17 PASS,
+  C1 1,49 FAIL như dự kiến); jitter 450ms median 57.523, 44,4% hit được
+  speed bonus. **C1 FAIL ở cả O và A là cấu trúc** (mọi bot giữ streak
+  tối đa cả ván; làm phẳng tiers nén Fast/Slow cùng tỉ lệ) + band C1 hiệu
+  chuẩn trên spread 150/800ms của Phase 1 trong khi giao thức mới dùng
+  100/600ms — chuyển sang vòng AI tiếp theo cùng D029, không tự sửa band.
+  **Docs D012 xong:** `docs/prompts/` (P001–P006, ý định + link chat —
+  nguyên văn chỉ trong lịch sử chat), `docs/diffs/` (2 diff),
+  `docs/ai-log/corrections.md` (C-01–C-05), `docs/FAILURE_LOG.md`
+  F-01 (tab ẩn throttle) / F-02 (bot chain-delay + TTL-bound) /
+  F-03 (analyzer sai baseline). **Còn lại:** D028 test 30 người thật
+  (cần người thật, không đo bằng bot); D029 chỉ quan sát; D023 cần đổi
+  TTL chain target (vòng AI tiếp theo); C1 cần đổi thiết kế TTL/speed
+  (vòng AI tiếp theo).
   403 "Resource not accessible by integration" — token GitHub App không
   có quyền tạo repository; repo đã tạo xong qua trình duyệt cloud github.com/new —
   https://github.com/bodiovn-sys/sky-flick, Public, trống (0 commit), branch main.
